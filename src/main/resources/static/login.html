@@ -1,0 +1,298 @@
+﻿<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TiendaDev — Iniciar sesión</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1a1f36 0%, #2d3561 50%, #1a1f36 100%);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Círculos decorativos de fondo */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      opacity: 0.08;
+      background: #7986cb;
+    }
+    body::before { width: 600px; height: 600px; top: -200px; left: -150px; }
+    body::after  { width: 400px; height: 400px; bottom: -100px; right: -100px; }
+
+    /* Tarjeta de login */
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 20px;
+      border: none;
+      box-shadow: 0 20px 60px rgba(0,0,0,.4);
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Cabecera con gradiente */
+    .login-header {
+      background: linear-gradient(135deg, #5c6bc0, #7986cb);
+      padding: 2rem 2rem 1.5rem;
+      text-align: center;
+      color: white;
+    }
+
+    .login-logo {
+      width: 64px; height: 64px;
+      background: rgba(255,255,255,.15);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem;
+      margin: 0 auto 1rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .login-header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .login-header p {
+      font-size: .85rem;
+      opacity: .8;
+      margin: .3rem 0 0;
+    }
+
+    /* Cuerpo del formulario */
+    .login-body {
+      padding: 2rem;
+      background: var(--bs-card-bg, #fff);
+    }
+
+    /* Campo con icono */
+    .input-group-icon {
+      position: relative;
+    }
+    .input-group-icon .form-control {
+      padding-left: 2.8rem;
+      border-radius: 10px !important;
+      height: 48px;
+      font-size: .95rem;
+    }
+    .input-group-icon .form-control:focus {
+      border-color: #5c6bc0;
+      box-shadow: 0 0 0 .2rem rgba(92,107,192,.25);
+    }
+    .input-group-icon .field-icon {
+      position: absolute;
+      left: .9rem;
+      top: 50%; transform: translateY(-50%);
+      color: #9e9e9e;
+      font-size: .95rem;
+      z-index: 5;
+    }
+
+    /* Botón de mostrar/ocultar contraseña */
+    .toggle-pass {
+      position: absolute;
+      right: .9rem;
+      top: 50%; transform: translateY(-50%);
+      background: none; border: none;
+      color: #9e9e9e; cursor: pointer;
+      z-index: 5; padding: 0;
+      font-size: .9rem;
+    }
+    .toggle-pass:hover { color: #5c6bc0; }
+
+    /* Botón de submit */
+    .btn-login {
+      background: linear-gradient(135deg, #5c6bc0, #7986cb);
+      border: none;
+      border-radius: 10px;
+      height: 48px;
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: .3px;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn-login:hover   { opacity: .92; }
+    .btn-login:active  { transform: scale(.98); }
+    .btn-login:disabled { opacity: .65; }
+
+    /* Credenciales de demo */
+    .demo-creds {
+      border-radius: 10px;
+      font-size: .82rem;
+    }
+    .demo-creds .user-row {
+      display: flex; align-items: center; gap: .5rem;
+      padding: .3rem 0;
+      cursor: pointer;
+      transition: color .15s;
+    }
+    .demo-creds .user-row:hover { color: #5c6bc0; }
+    .demo-creds .user-row:not(:last-child) { border-bottom: 1px solid var(--bs-border-color); }
+
+    /* Separador */
+    .divider {
+      display: flex; align-items: center; gap: .75rem;
+      color: #9e9e9e; font-size: .8rem; margin: 1.2rem 0;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1;
+      height: 1px; background: var(--bs-border-color);
+    }
+
+    /* Spinner dentro del botón */
+    .btn-spinner { display: none; }
+    .loading .btn-spinner { display: inline-block; }
+    .loading .btn-text    { display: none; }
+
+    /* Alerta de error */
+    .alert-login { border-radius: 10px; font-size: .88rem; }
+
+    /* Botón de tema */
+    .theme-btn {
+      position: fixed; top: 1rem; right: 1rem;
+      background: rgba(255,255,255,.1);
+      border: 1px solid rgba(255,255,255,.2);
+      color: rgba(255,255,255,.8);
+      border-radius: 50%;
+      width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background .2s;
+      backdrop-filter: blur(10px);
+      z-index: 10;
+    }
+    .theme-btn:hover { background: rgba(255,255,255,.2); color: #fff; }
+
+    /* Modo oscuro: ajustes para el card */
+    [data-bs-theme="dark"] .login-card {
+      box-shadow: 0 20px 60px rgba(0,0,0,.7);
+    }
+
+    /* Animación de entrada */
+    .login-card {
+      animation: slideUp .4s cubic-bezier(.16,1,.3,1);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Botón de tema claro/oscuro -->
+<button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Cambiar tema">
+  <i class="fa-solid fa-moon" id="theme-icon"></i>
+</button>
+
+<!-- Tarjeta de login -->
+<div class="login-card card">
+
+  <!-- Cabecera dinámica -->
+  <div class="login-header" id="card-header">
+    <div class="login-logo"><i class="fa-solid fa-store" id="header-icon"></i></div>
+    <h1 id="header-title">TiendaDev</h1>
+    <p id="header-subtitle">Panel de gestión · Spring Boot</p>
+  </div>
+
+  <!-- Formulario de LOGIN -->
+  <div class="login-body" id="form-login">
+    <div id="alert-error" class="alert alert-danger alert-login d-none">
+      <i class="fa-solid fa-circle-exclamation me-2"></i><span id="error-msg"></span>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold small">Usuario</label>
+      <div class="input-group-icon">
+        <i class="fa-solid fa-user field-icon"></i>
+        <input type="text" class="form-control" id="username" placeholder="Tu usuario"
+               autocomplete="username" onkeydown="if(event.key==='Enter') doLogin()">
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label fw-semibold small">Contraseña</label>
+      <div class="input-group-icon" style="position:relative">
+        <i class="fa-solid fa-lock field-icon"></i>
+        <input type="password" class="form-control" id="password" placeholder="Tu contraseña"
+               autocomplete="current-password" onkeydown="if(event.key==='Enter') doLogin()">
+        <button class="toggle-pass" type="button" onclick="togglePass('password','pass-eye')">
+          <i class="fa-solid fa-eye" id="pass-eye"></i>
+        </button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-login w-100 text-white mb-3" id="btn-login" onclick="doLogin()">
+      <span class="btn-text"><i class="fa-solid fa-right-to-bracket me-2"></i>Iniciar sesión</span>
+      <span class="btn-spinner spinner-border spinner-border-sm"></span>
+    </button>
+    <div class="text-center small">
+      ¿No tienes cuenta?
+      <a href="#" onclick="mostrarRegistro()" class="fw-semibold">Regístrate aquí</a>
+    </div>
+    <div class="text-center mt-2">
+      <a href="/index.html" class="text-muted small">
+        <i class="fa-solid fa-eye me-1"></i>Continuar como invitado
+      </a>
+    </div>
+  </div>
+
+  <!-- Formulario de REGISTRO -->
+  <div class="login-body d-none" id="form-registro">
+    <div id="alert-registro" class="alert alert-login d-none">
+      <span id="registro-msg"></span>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold small">Nombre de usuario</label>
+      <div class="input-group-icon">
+        <i class="fa-solid fa-user field-icon"></i>
+        <input type="text" class="form-control" id="reg-username"
+               placeholder="Mín. 3 caracteres, sin espacios"
+               onkeydown="if(event.key==='Enter') doRegistro()">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold small">Contraseña</label>
+      <div class="input-group-icon" style="position:relative">
+        <i class="fa-solid fa-lock field-icon"></i>
+        <input type="password" class="form-control" id="reg-password"
+               placeholder="Mín. 6 caracteres"
+               onkeydown="if(event.key==='Enter') doRegistro()">
+        <button class="toggle-pass" type="button" onclick="togglePass('reg-password','reg-eye')">
+          <i class="fa-solid fa-eye" id="reg-eye"></i>
+        </button>
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label fw-semibold small">Confirmar contraseña</label>
+      <div class="input-group-icon">
+        <i class="fa-solid fa-lock field-icon"></i>
+        <input type="password" class="form-control" id="reg-password2"
+               placeholder="Repite la contraseña"
+               onkeydown="if(event.key==='Enter') doRegistro()">
+      </div>
+    </div>
+    <button class="btn btn-success btn-login w-100 text-white mb-3" id="btn-registro" onclick="doRegistro()">
+      <span class="btn-text"><i class="fa-solid fa-user-plus me-2"></i>Crear cuenta</span>
+      <span class="btn-spinner spinner-border spinner-border-sm"></span>
+    </button>
+    <div class="text-center small">
+      ¿Ya tienes cuenta?
+      <a href="#" onclick="mostrarLogin()" class="fw-semibold">Inicia sesión</a>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/strings.js"></script>
+<script src="/js/login.js"></script>
+</body>
+</html>

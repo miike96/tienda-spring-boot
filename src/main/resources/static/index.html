@@ -1,0 +1,633 @@
+﻿<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tienda Dev — Dashboard</title>
+
+  <!-- Bootstrap 5.3 (modo oscuro integrado via data-bs-theme) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome 6 -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <!-- Leaflet (mapa interactivo) -->
+  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+  <!-- Hoja de estilos propia -->
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+
+<!-- ════════════════════════════════════════════════════════════
+     OFFCANVAS — CARRITO DE COMPRA
+     ════════════════════════════════════════════════════════════ -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" style="width:340px">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="offcanvas-title fw-bold">
+      <i class="fa-solid fa-cart-shopping me-2 text-primary"></i>Carrito
+    </h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column">
+    <div id="nav-cart-body" class="flex-grow-1">
+      <p class="text-muted text-center mt-4 small"><i class="fa-solid fa-cart-shopping fa-2x mb-2 d-block opacity-25"></i>Tu carrito está vacío</p>
+    </div>
+    <div class="border-top pt-3 mt-auto">
+      <div class="d-flex justify-content-between fw-bold mb-3">
+        <span>Total</span>
+        <span><span id="nav-cart-total">0.00</span> €</span>
+      </div>
+      <button class="btn btn-primary w-100" onclick="irAlPago()">
+        <i class="fa-solid fa-lock me-1"></i>Ir a pagar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     MODAL — AÑADIR / EDITAR PRODUCTO (solo admin)
+     ════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="productoModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold" id="productoModalTitle">Añadir producto</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="form-producto-id">
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Nombre <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="form-nombre" placeholder="Nombre del producto">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Descripción</label>
+          <input type="text" class="form-control" id="form-descripcion" placeholder="Descripción breve">
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Precio (€) <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" id="form-precio" step="0.01" min="0.01" placeholder="0.00">
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Stock <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" id="form-stock" min="0" placeholder="0">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Categoría</label>
+          <select class="form-select" id="form-categoria"></select>
+        </div>
+        <div id="form-error" class="alert alert-danger py-2 small" style="display:none"></div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-primary" onclick="submitProductoForm()">
+          <i class="fa-solid fa-floppy-disk me-1"></i>Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     SIDEBAR BACKDROP
+     ════════════════════════════════════════════════════════════ -->
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
+<!-- ════════════════════════════════════════════════════════════
+     SIDEBAR
+     ════════════════════════════════════════════════════════════ -->
+<div class="sidebar" id="sidebar">
+  <!-- Cabecera -->
+  <div class="sidebar-header">
+    <i class="fa-solid fa-store"></i>
+    <span class="sidebar-brand">Tienda<span>Dev</span></span>
+    <button class="sidebar-close" onclick="closeSidebar()">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <div class="sidebar-body">
+
+    <!-- SECCIÓN: Navegación -->
+    <div class="sidebar-section-title">Navegación</div>
+
+    <a class="sidebar-nav-link d-none" onclick="switchTab('dashboard');closeSidebar()" data-sidebar-tab="dashboard">
+      <span class="nav-icon"><i class="fa-solid fa-chart-line"></i></span> Dashboard
+    </a>
+    <a class="sidebar-nav-link d-none" onclick="switchTab('mapa');closeSidebar()" data-sidebar-tab="mapa">
+      <span class="nav-icon"><i class="fa-solid fa-map-location-dot"></i></span> Mapa de ventas
+    </a>
+    <a class="sidebar-nav-link d-none" onclick="switchTab('pago');closeSidebar()" data-sidebar-tab="pago">
+      <span class="nav-icon"><i class="fa-solid fa-cart-shopping"></i></span> Tienda / Pago
+    </a>
+    <a class="sidebar-nav-link" onclick="switchTab('productos');closeSidebar()" data-sidebar-tab="productos">
+      <span class="nav-icon"><i class="fa-solid fa-boxes-stacked"></i></span> Productos
+    </a>
+    <a class="sidebar-nav-link d-none" onclick="switchTab('pedidos');closeSidebar()" data-sidebar-tab="pedidos">
+      <span class="nav-icon"><i class="fa-solid fa-receipt"></i></span> Pedidos
+    </a>
+    <a class="sidebar-nav-link d-none" id="sidebar-admin-link" onclick="switchTab('admin');closeSidebar()" data-sidebar-tab="admin">
+      <span class="nav-icon"><i class="fa-solid fa-screwdriver-wrench"></i></span> Administración
+    </a>
+
+    <div class="sidebar-divider"></div>
+
+    <!-- SECCIÓN: Base de datos -->
+    <div class="sidebar-section-title">Base de datos</div>
+
+    <div class="sidebar-info-card">
+      <div class="info-row">
+        <span class="info-label"><i class="fa-solid fa-circle text-success me-1" style="font-size:.5rem"></i>Conexión</span>
+        <span class="info-badge bg-success bg-opacity-10 text-success">Oracle XE 21c</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Host</span>
+        <span class="info-value text-muted" style="font-size:.78rem">localhost:1521</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Schema</span>
+        <span class="info-value text-muted" style="font-size:.78rem">XEPDB1 / SYSTEM</span>
+      </div>
+    </div>
+
+    <div id="sb-stats-section" class="d-none">
+      <div class="sidebar-section-title mt-1">Estadísticas en vivo</div>
+      <div class="sidebar-info-card">
+        <div class="info-row">
+          <span class="info-label"><i class="fa-solid fa-boxes-stacked me-1 text-primary" style="font-size:.75rem"></i>Productos</span>
+          <span class="info-value" id="sb-productos">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label"><i class="fa-solid fa-receipt me-1 text-success" style="font-size:.75rem"></i>Pedidos</span>
+          <span class="info-value" id="sb-pedidos">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label"><i class="fa-solid fa-tag me-1 text-warning" style="font-size:.75rem"></i>Categorías</span>
+          <span class="info-value" id="sb-categorias">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label"><i class="fa-solid fa-euro-sign me-1 text-info" style="font-size:.75rem"></i>Total ventas</span>
+          <span class="info-value" id="sb-ventas">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <!-- SECCIÓN: Ajustes -->
+    <div class="sidebar-section-title">Ajustes</div>
+
+    <a class="sidebar-nav-link" onclick="toggleTheme()">
+      <span class="nav-icon"><i class="fa-solid fa-moon" id="sidebar-theme-icon"></i></span>
+      <span id="sidebar-theme-label">Modo oscuro</span>
+    </a>
+
+  </div>
+
+  <!-- Footer: perfil del usuario -->
+  <div class="sidebar-user">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <div class="user-avatar" id="sb-avatar">👤</div>
+      <div>
+        <div class="fw-semibold small" id="sb-username">Invitado</div>
+        <div class="text-muted" style="font-size:.75rem" id="sb-role">Sin sesión iniciada</div>
+      </div>
+    </div>
+    <!-- Botón logout — visible solo cuando hay sesión -->
+    <button class="sidebar-logout-btn" id="sb-logout-btn" onclick="doLogout()" style="display:none">
+      <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+    </button>
+    <!-- Botón login — visible solo para invitados -->
+    <a href="/login.html" class="sidebar-logout-btn text-decoration-none" id="sb-login-btn"
+       style="background:rgba(92,107,192,.1);border-color:rgba(92,107,192,.3);color:var(--accent)">
+      <i class="fa-solid fa-right-to-bracket"></i> Iniciar sesión / Registrarse
+    </a>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     NAVBAR
+     ════════════════════════════════════════════════════════════ -->
+<nav class="navbar navbar-app">
+  <!-- Botón hamburguesa -->
+  <button class="navbar-toggler-app" onclick="openSidebar()" title="Menú">
+    <i class="fa-solid fa-bars"></i>
+  </button>
+
+  <!-- Marca / logo -->
+  <a class="navbar-brand-app mx-2" href="#"><i class="fa-solid fa-store me-2"></i>Tienda<span>Dev</span></a>
+
+  <!-- Tabs de navegación (visibles en escritorio) -->
+  <ul class="navbar-nav nav-tabs-app me-auto d-none d-lg-flex flex-row">
+    <li class="nav-item d-none" id="li-tab-dashboard"><a class="nav-link" href="#" data-tab="dashboard"><i class="fa-solid fa-chart-line me-1"></i>Dashboard</a></li>
+    <li class="nav-item d-none" id="li-tab-mapa"><a class="nav-link" href="#" data-tab="mapa"><i class="fa-solid fa-map-location-dot me-1"></i>Mapa</a></li>
+    <li class="nav-item d-none" id="li-tab-pago"><a class="nav-link" href="#" data-tab="pago"><i class="fa-solid fa-credit-card me-1"></i>Tienda</a></li>
+    <li class="nav-item"><a class="nav-link" href="#" data-tab="productos"><i class="fa-solid fa-boxes-stacked me-1"></i>Productos</a></li>
+    <li class="nav-item d-none" id="li-tab-pedidos"><a class="nav-link" href="#" data-tab="pedidos"><i class="fa-solid fa-receipt me-1"></i>Pedidos</a></li>
+    <li class="nav-item d-none" id="nav-admin-tab"><a class="nav-link" href="#" data-tab="admin"><i class="fa-solid fa-screwdriver-wrench me-1"></i>Admin</a></li>
+  </ul>
+
+  <!-- Acciones del lado derecho -->
+  <div class="d-flex align-items-center gap-1 ms-auto">
+    <!-- Carrito — solo usuarios autenticados -->
+    <button class="nav-action-btn d-none" id="btn-cart-nav" title="Carrito"
+            data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas">
+      <i class="fa-solid fa-cart-shopping"></i>
+      <span class="badge-count" id="cart-badge" style="display:none">0</span>
+    </button>
+    <button class="nav-action-btn" id="theme-toggle" title="Cambiar tema" onclick="toggleTheme()">
+      <i class="fa-solid fa-moon"></i>
+    </button>
+    <span class="nav-user-badge d-none" id="nav-username"></span>
+    <!-- Botón login — solo visible para invitados -->
+    <a href="/login.html" class="btn btn-sm btn-outline-light d-none" id="btn-login-nav"
+       style="font-size:.8rem;padding:.3rem .75rem;border-radius:20px">
+      <i class="fa-solid fa-right-to-bracket me-1"></i>Entrar
+    </a>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════════
+     ÁREA DE CONTENIDO PRINCIPAL
+     ════════════════════════════════════════════════════════════ -->
+<div class="content-area">
+
+  <!-- ── TAB: DASHBOARD ── -->
+  <div id="tab-dashboard" style="display:none">
+    <!-- Tarjetas de estadísticas -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+          <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:rgba(92,107,192,.15)">
+              <i class="fa-solid fa-boxes-stacked" style="color:var(--accent)"></i>
+            </div>
+            <div>
+              <div class="text-muted small">Productos</div>
+              <div class="fw-bold fs-4" id="stat-productos">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+          <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:rgba(38,166,154,.15)">
+              <i class="fa-solid fa-receipt" style="color:var(--success-c)"></i>
+            </div>
+            <div>
+              <div class="text-muted small">Pedidos</div>
+              <div class="fw-bold fs-4" id="stat-pedidos">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+          <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:rgba(66,165,245,.15)">
+              <i class="fa-solid fa-euro-sign" style="color:var(--info-c)"></i>
+            </div>
+            <div>
+              <div class="text-muted small">Total ventas</div>
+              <div class="fw-bold fs-4" id="stat-ventas">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+          <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon" style="background:rgba(255,112,67,.15)">
+              <i class="fa-solid fa-triangle-exclamation" style="color:var(--warning-c)"></i>
+            </div>
+            <div>
+              <div class="text-muted small">Sin stock</div>
+              <div class="fw-bold fs-4" id="stat-agotados">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fila 1 de gráficos -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="card chart-card p-3">
+          <h6 class="fw-semibold mb-3">
+            <i class="fa-solid fa-chart-bar me-2 text-muted"></i>Productos por categoría
+          </h6>
+          <canvas id="chartCategoria" height="220"></canvas>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card chart-card p-3">
+          <h6 class="fw-semibold mb-3">
+            <i class="fa-solid fa-chart-pie me-2 text-muted"></i>Estado del stock
+          </h6>
+          <canvas id="chartStock" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fila 2 de gráficos -->
+    <div class="row g-3">
+      <div class="col-12">
+        <div class="card chart-card p-3">
+          <h6 class="fw-semibold mb-3">
+            <i class="fa-solid fa-chart-line me-2 text-muted"></i>Ventas por ciudad (importe € y nº pedidos)
+          </h6>
+          <canvas id="chartVentas" height="110"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: MAPA ── -->
+  <div id="tab-mapa" style="display:none">
+    <div class="row g-3">
+      <div class="col-lg-8">
+        <div class="card chart-card p-3">
+          <h6 class="fw-semibold mb-3">
+            <i class="fa-solid fa-map-location-dot me-2 text-muted"></i>Mapa de ventas — España
+          </h6>
+          <div id="map"></div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card table-card">
+          <div class="card-header bg-transparent fw-semibold border-0 pt-3">
+            <i class="fa-solid fa-ranking-star me-2 text-muted"></i>Ranking por ciudad
+          </div>
+          <table class="table table-hover mb-0">
+            <thead class="table-light">
+              <tr><th>#</th><th>Ciudad</th><th>Pedidos</th><th>Importe</th></tr>
+            </thead>
+            <tbody id="tabla-ciudades"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: TIENDA / PORTAL DE PAGO ── -->
+  <div id="tab-pago" style="display:none">
+    <div class="card portal-card p-4">
+      <!-- Indicador de pasos -->
+      <div class="step-indicator">
+        <div class="step active" id="step1-ind"><div class="step-circle">1</div></div>
+        <div class="step-line"></div>
+        <div class="step" id="step2-ind"><div class="step-circle">2</div></div>
+        <div class="step-line"></div>
+        <div class="step" id="step3-ind"><div class="step-circle">3</div></div>
+      </div>
+
+      <!-- Banner para invitados sin sesión -->
+    <div id="guest-banner" class="d-none text-center py-5">
+      <i class="fa-solid fa-lock fa-3x text-muted mb-3 d-block"></i>
+      <h5 class="fw-bold">Inicia sesión para comprar</h5>
+      <p class="text-muted">Necesitas una cuenta para usar el portal de pago y el carrito.</p>
+      <a href="/login.html" class="btn btn-primary me-2">
+        <i class="fa-solid fa-right-to-bracket me-1"></i>Iniciar sesión
+      </a>
+      <a href="/login.html#registro" class="btn btn-outline-primary" onclick="localStorage.setItem('ir-registro','1')">
+        <i class="fa-solid fa-user-plus me-1"></i>Registrarse
+      </a>
+    </div>
+
+    <!-- PASO 1: Seleccionar productos -->
+      <div id="step1">
+        <h5 class="fw-bold mb-1">Selecciona tus productos</h5>
+        <p class="text-muted small mb-3">Elige los artículos y las cantidades que deseas comprar</p>
+        <div class="row g-2 mb-3" id="shop-products"></div>
+        <hr>
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+          <div style="min-width:260px">
+            <h6 class="fw-semibold mb-2"><i class="fa-solid fa-cart-shopping me-1"></i>Carrito</h6>
+            <div id="cart-items"><p class="text-muted small mb-1">Sin productos seleccionados</p></div>
+            <div class="fw-bold mt-2">Total: <span id="cart-total">0.00</span> €</div>
+          </div>
+          <button class="btn btn-primary px-4" onclick="irStep2()" id="btn-step2" disabled>
+            Continuar <i class="fa-solid fa-arrow-right ms-1"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- PASO 2: Datos y pago -->
+      <div id="step2" style="display:none">
+        <h5 class="fw-bold mb-1">Datos del cliente y método de pago</h5>
+        <p class="text-muted small mb-3">Introduce tus datos y selecciona cómo quieres pagar</p>
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Nombre completo</label>
+              <input type="text" class="form-control" id="pay-nombre" placeholder="Ej: Carlos García">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Ciudad</label>
+              <select class="form-select" id="pay-ciudad">
+                <option value="">— Selecciona ciudad —</option>
+                <option>Madrid</option><option>Barcelona</option><option>Valencia</option>
+                <option>Sevilla</option><option>Bilbao</option><option>Zaragoza</option>
+                <option>Málaga</option><option>Murcia</option><option>Alicante</option>
+                <option>Córdoba</option><option>Valladolid</option><option>Palma</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Método de pago</label>
+              <div class="d-flex gap-3">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="tipoPago" id="radio-tarjeta"
+                         value="TARJETA" checked onchange="togglePagoUI()">
+                  <label class="form-check-label" for="radio-tarjeta">
+                    <i class="fa-solid fa-credit-card me-1"></i>Tarjeta
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="tipoPago" id="radio-transferencia"
+                         value="TRANSFERENCIA" onchange="togglePagoUI()">
+                  <label class="form-check-label" for="radio-transferencia">
+                    <i class="fa-solid fa-building-columns me-1"></i>Transferencia
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <!-- Tarjeta de crédito ficticia -->
+            <div id="ui-tarjeta">
+              <div class="payment-card-ui mb-3">
+                <div class="small opacity-75">Tarjeta de crédito</div>
+                <div class="card-number" id="card-number-display">•••• •••• •••• ••••</div>
+                <div class="d-flex justify-content-between">
+                  <div>
+                    <div class="small opacity-75">Titular</div>
+                    <div id="card-name-display">NOMBRE APELLIDO</div>
+                  </div>
+                  <div>
+                    <div class="small opacity-75">Expira</div>
+                    <div>12/28</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mb-2">
+                <input type="text" class="form-control" id="card-number-input"
+                       placeholder="1234 5678 9012 3456" maxlength="19"
+                       oninput="formatCard(this)"
+                       onkeyup="document.getElementById('card-number-display').textContent=this.value||'•••• •••• •••• ••••'">
+              </div>
+              <div class="row g-2">
+                <div class="col-8">
+                  <input type="text" class="form-control" id="pay-expiry" placeholder="MM/AA" maxlength="5">
+                </div>
+                <div class="col-4"><input type="text" class="form-control" placeholder="CVV" maxlength="3"></div>
+              </div>
+            </div>
+            <!-- Datos bancarios para transferencia -->
+            <div id="ui-transferencia" style="display:none">
+              <div class="alert alert-info">
+                <i class="fa-solid fa-circle-info me-2"></i>
+                <strong>Datos bancarios para transferencia</strong><br>
+                <small>
+                  IBAN: ES91 2100 0418 4502 0005 1332<br>
+                  BIC: CAIXESBBXXX<br>
+                  Concepto: Pedido TiendaDev
+                </small>
+              </div>
+            </div>
+            <!-- Resumen del pedido -->
+            <div class="mt-3 p-3 rounded bg-body-tertiary">
+              <div class="fw-semibold mb-2">Resumen</div>
+              <div id="step2-summary"></div>
+              <hr class="my-2">
+              <div class="d-flex justify-content-between fw-bold">
+                <span>Total</span><span id="step2-total">0.00 €</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between mt-4">
+          <button class="btn btn-outline-secondary" onclick="irStep1()">
+            <i class="fa-solid fa-arrow-left me-1"></i>Volver
+          </button>
+          <button class="btn btn-success px-4" onclick="confirmarPago()">
+            <i class="fa-solid fa-lock me-1"></i>Pagar ahora
+          </button>
+        </div>
+      </div>
+
+      <!-- PASO 3: Resultado -->
+      <div id="step3" style="display:none; text-align:center; padding:2.5rem 0">
+        <div id="resultado-pago"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: PRODUCTOS ── -->
+  <div id="tab-productos" style="display:none">
+    <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+      <h6 class="fw-semibold mb-0">
+        <i class="fa-solid fa-boxes-stacked me-2 text-muted"></i>Catálogo de productos
+      </h6>
+      <input type="text" class="form-control" style="max-width:240px"
+             id="search-producto" placeholder="Buscar..." oninput="filtrarProductos()">
+    </div>
+    <div class="card table-card">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr><th>#</th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th></tr>
+        </thead>
+        <tbody id="tabla-productos"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── TAB: PEDIDOS ── -->
+  <div id="tab-pedidos" style="display:none">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-semibold mb-0">
+        <i class="fa-solid fa-receipt me-2 text-muted"></i>Historial de pedidos
+      </h6>
+      <span class="badge bg-primary" id="pedidos-count">0 pedidos</span>
+    </div>
+    <div class="card table-card">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr><th>#</th><th>Cliente</th><th>Ciudad</th><th>Fecha</th><th>Artículos</th><th>Total</th><th>Estado</th></tr>
+        </thead>
+        <tbody id="tabla-pedidos"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── TAB: ADMIN (solo ROLE_ADMIN) ── -->
+  <div id="tab-admin" style="display:none">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <h6 class="fw-semibold mb-0">
+        <i class="fa-solid fa-screwdriver-wrench me-2 text-muted"></i>Gestión de productos
+      </h6>
+      <button class="btn btn-primary btn-sm" onclick="openProductModal()">
+        <i class="fa-solid fa-plus me-1"></i>Añadir producto
+      </button>
+    </div>
+    <div class="card table-card">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>#</th><th>Nombre</th><th>Categoría</th>
+            <th>Precio</th><th>Stock</th><th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-admin"></tbody>
+      </table>
+    </div>
+    <div class="row g-3 mt-3">
+      <div class="col-12">
+        <div class="alert alert-info d-flex align-items-start gap-2">
+          <i class="fa-solid fa-circle-info mt-1"></i>
+          <div>
+            <strong>Panel de administración</strong><br>
+            <small>Solo los usuarios con rol <code>ADMIN</code> pueden ver esta sección. Las operaciones de creación, edición y eliminación están protegidas en el backend por Spring Security.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content-area -->
+
+<!-- ════════════════════════════════════════════════════════════
+     CHATBOT FLOTANTE
+     ════════════════════════════════════════════════════════════ -->
+<button class="chatbot-toggle-btn" onclick="toggleChatbot()" title="Asistente virtual">
+  <i class="fa-solid fa-robot"></i>
+</button>
+
+<div class="chatbot-panel" id="chatbot-panel">
+  <div class="chatbot-header">
+    <i class="fa-solid fa-robot me-2"></i>Asistente TiendaDev
+    <button class="btn-close" onclick="toggleChatbot()"></button>
+  </div>
+  <div class="chatbot-messages" id="chatbot-messages"></div>
+  <div class="chatbot-input">
+    <input type="text" class="form-control form-control-sm" id="chatbot-input"
+           placeholder="Pregunta algo sobre los productos..."
+           onkeydown="if(event.key==='Enter') sendChat()">
+    <button class="btn btn-primary btn-sm" onclick="sendChat()">
+      <i class="fa-solid fa-paper-plane"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     SCRIPTS
+     ════════════════════════════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script src="/js/strings.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
